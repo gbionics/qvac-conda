@@ -30,7 +30,7 @@ source:
     sha256: 115146ca883126909247c429e0691b4f0a6c237e155036a4200cd224215a56df
     file_name: LICENSE
   - url: https://raw.githubusercontent.com/tetherto/qvac/sdk-v${{ version }}/packages/inference/NOTICE
-    sha256: 672be3ed779631cb68db0100537cf82467d87fb284b45a0fb1ff610238fced47
+    sha256: 5c8559b66f0549f6990c021d7dfd07926ed389967c7094707f6fe7a0aa03b901
     file_name: NOTICE
 
 build:
