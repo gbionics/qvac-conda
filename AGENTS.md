@@ -70,10 +70,12 @@ package files are skipped on reruns. Runs on other branches build and test only.
 `.github/workflows/update-prebuilt.yml` checks upstream every night at 02:23 UTC
 and can also be run manually. It selects the highest stable `sdk-vX.Y.Z` release,
 updates all four wheel filenames and SHA-256 hashes, derives minimum OS versions
-from the wheel tags, and resets the build number. A missing or ambiguous platform
-wheel fails the update instead of creating an incomplete recipe. Older releases
-without API checksums are downloaded and hashed. Dependency and license changes
-still require review of the update PR.
+from the wheel tags, and resets the build number. It also hashes the upstream
+`LICENSE` and `NOTICE` at the new tag, and the PR body links the upstream diff of
+any that changed (NOTICE gains entries whenever upstream adds models). A missing or
+ambiguous platform wheel fails the update instead of creating an incomplete recipe.
+Older releases without API checksums are downloaded and hashed. Dependency and
+license changes still require review of the update PR.
 
 Updates use one reusable PR branch, `automation/update-prebuilt-sdk`. In GitHub's
 repository Actions settings, enable **Allow GitHub Actions to create and approve

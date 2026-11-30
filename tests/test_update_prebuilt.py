@@ -2,6 +2,7 @@ import copy
 import importlib.util
 from pathlib import Path
 import unittest
+from unittest import mock
 
 spec = importlib.util.spec_from_file_location("update", Path(__file__).resolve().parents[1] / "scripts/update_prebuilt.py")
 update = importlib.util.module_from_spec(spec)
@@ -19,7 +20,16 @@ def release(version="0.24.0"):
     }
 
 
+def fake_sha256(url):
+    return "b" * 64 if url.endswith("/LICENSE") else "c" * 64
+
+
 class UpdateTests(unittest.TestCase):
+    def setUp(self):
+        patcher = mock.patch.object(update, "url_sha256", side_effect=fake_sha256)
+        self.url_sha256 = patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_selects_highest_stable_sdk_without_downgrading(self):
         draft = {**release("10.0.0"), "draft": True}
         pre = {**release("11.0.0"), "prerelease": True}
@@ -37,6 +47,30 @@ class UpdateTests(unittest.TestCase):
         self.assertIn("build_number: 0", candidate)
         self.assertNotIn("0.23.0", candidate)
         self.assertEqual(candidate.split("  # END RELEASE")[1], original.split("  # END RELEASE")[1])
+
+    def test_legal_file_hashes_follow_the_release_tag(self):
+        candidate = update.updated_recipe(update.RECIPE.read_text(), release("9.9.9"))
+        self.assertIn(f'sha256_license: "{"b" * 64}"', candidate)
+        self.assertIn(f'sha256_notice: "{"c" * 64}"', candidate)
+        urls = {call.args[0] for call in self.url_sha256.call_args_list}
+        self.assertEqual(urls, {
+            "https://raw.githubusercontent.com/tetherto/qvac/sdk-v9.9.9/packages/inference/LICENSE",
+            "https://raw.githubusercontent.com/tetherto/qvac/sdk-v9.9.9/packages/inference/NOTICE",
+        })
+
+    def test_reports_only_changed_legal_files(self):
+        original = update.RECIPE.read_text()
+        current = dict(update.re.findall(r'^  (sha256_(?:license|notice)): "([0-9a-f]{64})"$', original, update.re.M))
+        self.assertEqual(set(current), {"sha256_license", "sha256_notice"})
+        with mock.patch.object(update, "url_sha256",
+                               side_effect=lambda url: current["sha256_license"] if url.endswith("/LICENSE") else "c" * 64):
+            candidate = update.updated_recipe(original, release("9.9.9"))
+        changes = update.legal_changes(original, candidate)
+        self.assertNotIn("LICENSE", changes)
+        self.assertIn("`packages/inference/NOTICE` changed upstream", changes)
+        version = update.re.search(r'^  version: "([^"]+)"$', original, update.re.M)[1]
+        self.assertIn(f"/compare/sdk-v{version}...sdk-v9.9.9#diff-", changes)
+        self.assertEqual(update.legal_changes(candidate, candidate), "")
 
     def test_missing_or_duplicate_platform_fails(self):
         for duplicate in [False, True]:
