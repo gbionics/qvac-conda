@@ -13,6 +13,10 @@ RECIPE = ROOT / "prebuilt/tetherto-qvac-sdk/recipe.yaml"
 API = "https://api.github.com/repos/tetherto/qvac/releases"
 TAG = re.compile(r"sdk-v(\d+\.\d+\.\d+)\Z")
 BLOCK = re.compile(r"(?<=  # BEGIN RELEASE - maintained by scripts/update_prebuilt.py\n).*?(?=  # END RELEASE)", re.S)
+# Upstream legal files fetched by the recipe; their hashes live in the managed block.
+LEGAL_FILES = {"license": "packages/inference/LICENSE", "notice": "packages/inference/NOTICE"}
+RAW = "https://raw.githubusercontent.com/tetherto/qvac/sdk-v{version}/{path}"
+COMPARE = "https://github.com/tetherto/qvac/compare/sdk-v{old}...sdk-v{new}#diff-{anchor}"
 PLATFORMS = {
     "linux_64": r"manylinux_(\d+)_(\d+)_x86_64",
     "linux_aarch64": r"manylinux_(\d+)_(\d+)_aarch64",
@@ -53,16 +57,20 @@ def latest_release(items, current):
     return latest if version_key(version) > version_key(current) else None
 
 
+def url_sha256(url):
+    digest = hashlib.sha256()
+    with request(url) as response:
+        while chunk := response.read(1024 * 1024):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def checksum(asset):
     digest = asset.get("digest") or ""
     if re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
         return digest.removeprefix("sha256:")
     # Older GitHub releases may not provide a digest. Hash the bytes in that case.
-    digest = hashlib.sha256()
-    with request(asset["browser_download_url"]) as response:
-        while chunk := response.read(1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
+    return url_sha256(asset["browser_download_url"])
 
 
 def release_context(release):
@@ -87,6 +95,8 @@ def release_context(release):
         raise ValueError("Linux wheels have different glibc requirements; update the recipe manually")
     context["minimum_glibc"] = minimums["linux_64"]
     context["minimum_osx"] = minimums["osx_arm64"]
+    for key, path in LEGAL_FILES.items():
+        context[f"sha256_{key}"] = url_sha256(RAW.format(version=version, path=path))
     return context
 
 
@@ -96,6 +106,21 @@ def updated_recipe(text, release):
     context = release_context(release)
     block = "".join(f"  {key}: {json.dumps(value)}\n" for key, value in context.items())
     return BLOCK.sub(lambda _: block, text)
+
+
+def legal_changes(old_text, new_text):
+    """Describe upstream legal files whose hash differs between two recipes, as Markdown."""
+    def values(text):
+        return dict(re.findall(r'^  (version|sha256_\w+): "([^"]*)"$', text, re.M))
+
+    old, new = values(old_text), values(new_text)
+    lines = []
+    for key, path in LEGAL_FILES.items():
+        if old.get(f"sha256_{key}") != new[f"sha256_{key}"]:
+            anchor = hashlib.sha256(path.encode()).hexdigest()
+            url = COMPARE.format(old=old["version"], new=new["version"], anchor=anchor)
+            lines.append(f"- `{path}` changed upstream: [review the diff]({url})")
+    return "\n".join(lines)
 
 
 def main():
@@ -115,11 +140,15 @@ def main():
     if args.dry_run:
         print(candidate, end="")
         return
+    changes = legal_changes(text, candidate)
     RECIPE.write_text(candidate)
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
             output.write(f"version={version}\n")
+            output.write(f"legal_changes<<LEGAL_CHANGES_EOF\n{changes}\nLEGAL_CHANGES_EOF\n")
     print(f"Updated QVAC SDK {current} -> {version}")
+    if changes:
+        print(changes)
 
 
 if __name__ == "__main__":

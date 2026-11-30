@@ -77,7 +77,12 @@ jobs:
             Update the bundled SDK wheels to [sdk-v${{ steps.update.outputs.version }}](https://github.com/tetherto/qvac/releases/tag/sdk-v${{ steps.update.outputs.version }}).
 
             Refresh all four platform filenames, SHA-256 checksums, and minimum OS versions; reset the build number to zero.
+            Refresh the checksums of the upstream `LICENSE` and `NOTICE` files fetched at the new tag.
             Review upstream dependency and license changes before merging.
+
+            ### Upstream legal files
+
+            ${{ steps.update.outputs.legal_changes || 'Upstream `LICENSE` and `NOTICE` are unchanged.' }}
 
             The updater dispatches **Build prebuilt packages** on this branch to validate the update.
       # GITHUB_TOKEN PRs do not trigger pull_request workflows; explicit dispatch does.
