@@ -1,19 +1,19 @@
 context:
   # BEGIN RELEASE - maintained by scripts/update_prebuilt.py
-  version: "0.25.0"
-  build_number: 1
-  wheel_linux_64: "tetherto_qvac_sdk-0.25.0-py3-none-manylinux_2_35_x86_64.whl"
-  sha256_linux_64: "86221f0b2c5b54113416277714d7423ca8bf285f0de2789062661f00a2911901"
-  wheel_linux_aarch64: "tetherto_qvac_sdk-0.25.0-py3-none-manylinux_2_35_aarch64.whl"
-  sha256_linux_aarch64: "ca6c38bacca8f3f83d3a2b8a8a4f203ca05be12484a6349b2717deee69269e7e"
-  wheel_osx_arm64: "tetherto_qvac_sdk-0.25.0-py3-none-macosx_13_0_arm64.whl"
-  sha256_osx_arm64: "f249c102803195e2df3d4b581972e1dd265510daa5591e2080216283191b847e"
-  wheel_win_64: "tetherto_qvac_sdk-0.25.0-py3-none-win_amd64.whl"
-  sha256_win_64: "ea22aa4cb3b8766910fdfb3eff97b5c0f6662931af543c804eeeaec2050799c3"
+  version: "0.25.1"
+  build_number: 0
+  wheel_linux_64: "tetherto_qvac_sdk-0.25.1-py3-none-manylinux_2_35_x86_64.whl"
+  sha256_linux_64: "d5df13ad70960a78090e66b8aa45c8e0a813b32840b30fc941028f2a62062d27"
+  wheel_linux_aarch64: "tetherto_qvac_sdk-0.25.1-py3-none-manylinux_2_35_aarch64.whl"
+  sha256_linux_aarch64: "47ac3c342671ce99b255eb78c38dccba48c59a82c41897796161286861b45667"
+  wheel_osx_arm64: "tetherto_qvac_sdk-0.25.1-py3-none-macosx_13_0_arm64.whl"
+  sha256_osx_arm64: "21359d1d5777f9a3519fe2b366f567da55171edb9d220504381dff3089f55348"
+  wheel_win_64: "tetherto_qvac_sdk-0.25.1-py3-none-win_amd64.whl"
+  sha256_win_64: "92bc9a7f3b01eb8bc0b9a235fcf8c739fa50a13877a78acb1ea2bd86ed9051ca"
   minimum_glibc: "2.35"
   minimum_osx: "13.0"
   sha256_license: "115146ca883126909247c429e0691b4f0a6c237e155036a4200cd224215a56df"
-  sha256_notice: "5c8559b66f0549f6990c021d7dfd07926ed389967c7094707f6fe7a0aa03b901"
+  sha256_notice: "442be37d242cea5b6a496ea55ac5895e1cbe7ff35e6cfd9197dced34bb433a51"
   # END RELEASE
   wheel: ${{ wheel_linux_64 if linux and x86_64 else wheel_linux_aarch64 if linux and aarch64 else wheel_osx_arm64 if osx and arm64 else wheel_win_64 }}
   wheel_sha256: ${{ sha256_linux_64 if linux and x86_64 else sha256_linux_aarch64 if linux and aarch64 else sha256_osx_arm64 if osx and arm64 else sha256_win_64 }}
